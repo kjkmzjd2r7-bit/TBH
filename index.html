@@ -35,6 +35,9 @@ nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);b
 nav button{flex:1;background:none;border:0;padding:15px 0;font-weight:600;color:var(--mute)}nav button.on{color:var(--ac)}
 #sh.open{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;z-index:5}
 #sh>div{background:var(--bg);width:100%;max-width:560px;margin:0 auto;max-height:92%;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.nu{display:grid;grid-template-columns:104px 1fr 44px;gap:8px;align-items:center;margin:7px 0;font-size:14px}.nu .bar{margin:0}.nu b{text-align:right;font-size:13px}
+.bar.lo i{background:var(--warn)}.bar.mid i{background:#d9a23a}
+#sg .item{padding:11px 2px;align-items:center}
 details{margin-top:8px}summary{color:var(--ac);font-weight:600}
 </style>
 </head>
@@ -52,23 +55,39 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const r=n=>Math.round(n),num=v=>parseFloat(String(v).replace(',','.'))||0;
 const today=()=>new Date().toLocaleDateString('sv');
 let day=today(),tab='heute',ed=null,db=null;
-const F=(n,k,p,c,f,s)=>({id:uid(),n,k,p,c,f,s});
+const NU=[['Vitamin A','µg',1000,800],['Vitamin C','mg',110,95],['Vitamin D','µg',20,20],['Vitamin E','mg',14,12],['Vitamin K','µg',70,60],['Vitamin B1','mg',1.2,1],['Vitamin B2','mg',1.4,1.1],['Vitamin B6','mg',1.6,1.4],['Vitamin B12','µg',4,4],['Folat','µg',300,300],['Calcium','mg',1000,1000],['Eisen','mg',10,15],['Magnesium','mg',350,300],['Zink','mg',11,8]];
+const NV=10,tg=i=>NU[i][db.sex=='m'?2:3];
+const F=(n,k,p,c,f,s,m)=>({id:uid(),n,k,p,c,f,s,m});
+/* m = A, C, D, E, K, B1, B2, B6, B12, Folat, Calcium, Eisen, Magnesium, Zink pro 100 g (Richtwerte) */
+const BASE=[
+F('Banane',89,1.1,22.8,.3,[90,120,150],[3,9,0,.1,.5,.05,.07,.37,0,20,5,.3,27,.15]),
+F('Apfel',52,.3,14,.2,[120,180,230],[3,5,0,.5,2,.03,.03,.04,0,3,6,.1,5,.04]),
+F('Haferflocken',372,13.5,58.7,7,[30,50,80],[0,0,0,1.5,2,.5,.15,.12,0,55,50,4.5,130,4]),
+F('Vollkornbrot (Scheibe)',220,8,40,1.5,[35,50,70],[0,0,0,.8,3,.2,.15,.2,0,40,40,2.2,60,1.8]),
+F('Ei',143,12.6,.7,9.9,[50,60,70],[190,0,2,1.1,.3,.07,.46,.12,1.8,67,56,1.8,12,1.3]),
+F('Hähnchenbrust',110,23,0,1.5,[100,150,200],[6,0,.1,.3,.1,.1,.1,.6,.3,9,5,.4,28,.8]),
+F('Reis, gekocht',130,2.7,28,.3,[120,180,250],[0,0,0,.1,0,.02,.01,.05,0,3,10,.2,12,.5]),
+F('Nudeln, gekocht',158,5.8,31,.9,[150,220,300],[0,0,0,.1,.1,.02,.02,.03,0,7,7,.6,18,.6]),
+F('Kartoffeln, gekocht',77,2,17,.1,[150,250,350],[0,10,0,.1,2,.08,.03,.25,0,10,8,.4,20,.3]),
+F('Magerquark',67,12,4,.3,[125,250,500],[3,1,0,0,.1,.04,.3,.05,.8,25,100,.1,11,.4]),
+F('Naturjoghurt 3,5 %',61,3.5,4.7,3.5,[125,150,250],[30,1,.1,.1,.3,.04,.18,.04,.4,10,120,.1,12,.5]),
+F('Milch 1,5 %',47,3.4,4.9,1.5,[150,200,250],[20,1,.1,.04,.2,.04,.18,.04,.4,5,120,.05,12,.4]),
+F('Olivenöl',884,0,0,100,[5,10,15],[0,0,0,12,60,0,0,0,0,0,0,.4,0,0]),
+F('Mandeln',579,21,22,50,[15,30,50],[0,0,0,25,0,.2,1.1,.1,0,40,250,3.7,250,3.1]),
+F('Brokkoli',34,2.8,7,.4,[80,150,250],[77,90,0,1.5,100,.07,.12,.2,0,110,47,.7,21,.4]),
+F('Tomate',18,.9,3.9,.2,[60,100,150],[40,15,0,.7,8,.06,.04,.1,0,22,10,.4,11,.2]),
+F('Lachs',208,20,0,13,[100,150,200],[15,0,10,1.8,0,.2,.15,.6,3.5,25,12,.4,30,.4]),
+F('Linsen, gekocht',116,9,20,.4,[100,150,250],[1,1,0,.3,3,.17,.07,.18,0,180,20,3.3,36,1.3])];
 try{db=JSON.parse(localStorage.getItem(K))}catch(e){}
-if(!db)db={goal:2200,recipes:[],log:{},foods:[
-F('Banane',89,1.1,22.8,.3,[90,120,150]),F('Apfel',52,.3,14,.2,[120,180,230]),
-F('Haferflocken',372,13.5,58.7,7,[30,50,80]),F('Vollkornbrot (Scheibe)',220,8,40,1.5,[35,50,70]),
-F('Ei',143,12.6,.7,9.9,[50,60,70]),F('Hähnchenbrust',110,23,0,1.5,[100,150,200]),
-F('Reis, gekocht',130,2.7,28,.3,[120,180,250]),F('Nudeln, gekocht',158,5.8,31,.9,[150,220,300]),
-F('Kartoffeln, gekocht',77,2,17,.1,[150,250,350]),F('Magerquark',67,12,4,.3,[125,250,500]),
-F('Naturjoghurt 3,5 %',61,3.5,4.7,3.5,[125,150,250]),F('Milch 1,5 %',47,3.4,4.9,1.5,[150,200,250]),
-F('Olivenöl',884,0,0,100,[5,10,15]),F('Mandeln',579,21,22,50,[15,30,50]),
-F('Brokkoli',34,2.8,7,.4,[80,150,250]),F('Tomate',18,.9,3.9,.2,[60,100,150]),
-F('Lachs',208,20,0,13,[100,150,200]),F('Linsen, gekocht',116,9,20,.4,[100,150,250])]};
+if(!db)db={goal:2200,sex:'w',recipes:[],log:{},recent:[],foods:JSON.parse(JSON.stringify(BASE))};
+db.foods.forEach(f=>{if(!f.m){const d=BASE.find(b=>b.n==f.n);f.m=d?d.m:NU.map(()=>0)}});
+Object.values(db.log).forEach(L=>L.forEach(e=>{if(!e.m)e.m=NU.map(()=>0)}));
+let sel=null;
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(db))}catch(e){}};
 const food=id=>db.foods.find(f=>f.id==id);
-const Z={k:0,p:0,c:0,f:0};
-const add=(a,b)=>({k:a.k+b.k,p:a.p+b.p,c:a.c+b.c,f:a.f+b.f});
-const mul=(o,m)=>({k:o.k*m,p:o.p*m,c:o.c*m,f:o.f*m});
+const Z={k:0,p:0,c:0,f:0,m:NU.map(()=>0)};
+const add=(a,b)=>({k:a.k+b.k,p:a.p+b.p,c:a.c+b.c,f:a.f+b.f,m:a.m.map((v,i)=>v+((b.m||[])[i]||0))});
+const mul=(o,x)=>({k:o.k*x,p:o.p*x,c:o.c*x,f:o.f*x,m:NU.map((_,i)=>((o.m||[])[i]||0)*x)});
 const fv=(f,g)=>mul(f,g/100);
 const rec=x=>mul(x.ing.reduce((a,i)=>{const f=food(i.fid);return f?add(a,fv(f,i.g)):a},Z),1/(x.serv||1));
 const sorted=a=>[...a].sort((x,y)=>(x.n||x.name).localeCompare(y.n||y.name,'de'));
@@ -80,45 +99,61 @@ function closeSh(){$('#sh').className='';$('#sh').innerHTML=''}
 function render(){
   $('#app').innerHTML={heute:vToday,essen:vFoods,rezepte:vRec}[tab]();
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tab));
-  if(tab=='heute')upd(1);
+  if(tab=='heute')drawPick();
 }
 
 /* ---------- Heute ---------- */
 const go=d=>{const t=new Date(day+'T12:00');t.setDate(t.getDate()+d);day=t.toLocaleDateString('sv');render()};
+const recent=(t,id)=>{db.recent=[{t,id},...(db.recent||[]).filter(k=>!(k.t==t&&k.id==id))].slice(0,8)};
 function vToday(){
-  const L=db.log[day]||[],t=L.reduce((a,e)=>add(a,e),Z),pct=Math.min(100,t.k/db.goal*100);
+  const L=db.log[day]||[],t=L.reduce((a,e)=>add(a,e),Z),pc=i=>t.m[i]/tg(i)*100;
   const title=day==today()?'Heute':new Date(day+'T12:00').toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
-  const opt=(a,p)=>a.map(x=>`<option value="${p}:${x.id}">${esc(x.n||x.name)}</option>`).join('');
+  const rows=(a,b)=>NU.slice(a,b).map((n,j)=>{const p=pc(a+j);return `<div class="nu"><span>${n[0]}</span><div class="bar ${p<50?'lo':p<100?'mid':''}"><i style="width:${Math.min(100,p)}%"></i></div><b>${r(p)} %</b></div>`}).join('');
+  const low=NU.map((_,i)=>i).sort((a,b)=>pc(a)-pc(b)).slice(0,3).map(i=>`${NU[i][0]} (z. B. ${sorted(db.foods).sort((a,b)=>(b.m[i]||0)-(a.m[i]||0)).slice(0,2).map(f=>f.n.split(',')[0]).join(', ')})`).join(' · ');
   return `<h1>${title}</h1>
   <div class="row" style="margin-bottom:12px"><button class="btn ghost" onclick="go(-1)">‹ Vortag</button><button class="btn ghost" onclick="day=today();render()">Heute</button><button class="btn ghost" onclick="go(1)">Folgetag ›</button></div>
-  <div class="card"><div class="row" style="justify-content:space-between;align-items:baseline"><span class="big">${r(t.k)} kcal</span><button class="x" style="color:var(--mute)" onclick="setGoal()">Ziel ${db.goal}</button></div>
-  <div class="bar"><i style="width:${pct}%"></i></div>
-  <div class="mac"><div><b>${r(t.p)} g</b>Eiweiß</div><div><b>${r(t.c)} g</b>Kohlenhydrate</div><div><b>${r(t.f)} g</b>Fett</div></div></div>
-  <div class="card"><b>Essen hinzufügen</b><br><label>Lebensmittel oder Rezept</label>
-  <select id="it" onchange="upd(1)">${db.foods.length?'<optgroup label="Lebensmittel">'+opt(sorted(db.foods),'f')+'</optgroup>':''}${db.recipes.length?'<optgroup label="Rezepte">'+opt(sorted(db.recipes),'r')+'</optgroup>':''}</select>
-  <div class="g2"><div><label>Größe</label><select id="sz" onchange="upd()"></select></div>
-  <div><label id="al">Anzahl</label><input id="am" inputmode="decimal" value="1" oninput="upd()"></div></div>
-  <div class="sub" id="pv" style="margin-bottom:10px"></div>
-  <button class="btn" onclick="addLog()">Zum Tag hinzufügen</button></div>
-  <div class="card">${L.length?L.map((e,i)=>`<div class="item"><div>${esc(e.n)}<div class="sub">${mac(e)}</div></div><div class="row"><b>${r(e.k)}</b><button class="x" onclick="delLog(${i})">✕</button></div></div>`).join(''):'<span class="sub">Noch nichts eingetragen. Wähle oben ein Lebensmittel oder Rezept aus.</span>'}</div>`;
+  <div class="card"><div class="row" style="justify-content:space-between"><b>Versorgung</b><button class="x" style="color:var(--mute)" onclick="setGoal()">Richtwerte: ${db.sex=='m'?'Mann':'Frau'}</button></div>
+  <label>Vitamine</label>${rows(0,NV)}<label>Mineralstoffe</label>${rows(NV,NU.length)}
+  ${L.length?`<p class="sub"><b>Noch offen:</b> ${low}</p>`:''}
+  <p class="sub">Anteil am Tagesrichtwert der DGE für Erwachsene, keine medizinische Beratung. Vitamin D bildet der Körper vor allem durch Sonnenlicht.</p></div>
+  <div class="card"><b>Essen hinzufügen</b>
+  <input id="q" placeholder="Lebensmittel oder Rezept suchen" autocomplete="off" value="${esc(sel?sel.n:'')}" oninput="sel=null;drawPick();sug()" onfocus="sug()">
+  <div id="sg"></div><div id="pick"></div></div>
+  <div class="card"><div class="sub" style="margin-bottom:6px">Energie: <b>${r(t.k)}</b> von ${db.goal} kcal · ${mac(t)}</div>
+  ${L.length?L.map((e,i)=>`<div class="item"><div>${esc(e.n)}<div class="sub">${r(e.k)} kcal · ${mac(e)}</div></div><button class="x" onclick="delLog(${i})">✕</button></div>`).join(''):'<span class="sub">Noch nichts eingetragen. Suche oben ein Lebensmittel oder Rezept.</span>'}</div>`;
 }
-function upd(rebuild){
-  const v=$('#it').value;if(!v){$('#pv').textContent='Lege zuerst ein Lebensmittel an.';return}
-  const isR=v[0]=='r',f=isR?null:food(v.slice(2)),sz=$('#sz');
-  if(rebuild)sz.innerHTML=isR?'<option value="p">Portionen</option>':['S','M','L'].map((s,i)=>`<option value="${s}">${s} (${f.s[i]} g)</option>`).join('')+'<option value="g">Gramm</option>';
-  $('#al').textContent=sz.value=='g'?'Gramm':'Anzahl';
-  const c=calc();$('#pv').textContent=c?`≈ ${r(c.k)} kcal · ${mac(c)}`:'';
+function sug(){
+  const q=$('#q').value.trim().toLowerCase(),P=[...db.foods.map(f=>({t:'f',id:f.id,n:f.n})),...db.recipes.map(x=>({t:'r',id:x.id,n:x.name}))];
+  const sw=x=>x.n.toLowerCase().startsWith(q)?0:1;
+  const L=q?P.filter(x=>x.n.toLowerCase().includes(q)).sort((a,b)=>sw(a)-sw(b)||a.n.localeCompare(b.n,'de')).slice(0,6)
+    :(db.recent||[]).map(k=>P.find(x=>x.t==k.t&&x.id==k.id)).filter(Boolean).slice(0,6);
+  $('#sg').innerHTML=(!q&&L.length?'<label>Zuletzt verwendet</label>':'')+(L.map(x=>`<div class="item" onclick="pickIt('${x.t}','${x.id}')"><span>${esc(x.n)}</span><span class="sub">${x.t=='r'?'Rezept':'Lebensmittel'}</span></div>`).join('')||(q?'<div class="sub" style="padding:8px 2px">Nichts gefunden. Lege es unter Lebensmittel an.</div>':''));
+}
+function pickIt(t,id){const x=t=='r'?db.recipes.find(y=>y.id==id):food(id);sel={t,id,n:x.name||x.n};$('#q').value=sel.n;$('#sg').innerHTML='';drawPick()}
+function drawPick(){
+  const el=$('#pick');if(!el)return;if(!sel){el.innerHTML='';return}
+  const f=sel.t=='f'?food(sel.id):null;
+  el.innerHTML=`<div class="g2"><div><label>Größe</label><select id="sz" onchange="upd()">${f?['S','M','L'].map((s,i)=>`<option value="${s}">${s} (${f.s[i]} g)</option>`).join('')+'<option value="g">Gramm</option>':'<option value="p">Portionen</option>'}</select></div>
+  <div><label id="al">Anzahl</label><input id="am" inputmode="decimal" value="1" oninput="upd()"></div></div>
+  <div class="sub" id="pv" style="margin-bottom:10px"></div><button class="btn" onclick="addLog()">Zum Tag hinzufügen</button>`;
+  upd();
+}
+function upd(){
+  const c=calc();if(!c)return;
+  $('#al').textContent=$('#sz').value=='g'?'Gramm':'Anzahl';
+  const top=c.m.map((v,i)=>[i,v/tg(i)]).filter(x=>x[1]>=.1).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>`${NU[x[0]][0]} ${r(x[1]*100)} %`).join(', ');
+  $('#pv').textContent=`≈ ${r(c.k)} kcal`+(top?` · liefert ${top}`:'');
 }
 function calc(){
-  const v=$('#it').value;if(!v)return null;
-  const id=v.slice(2),a=num($('#am').value),s=$('#sz').value;
-  if(v[0]=='r'){const x=db.recipes.find(y=>y.id==id);return{n:x.name+(a!=1?' ×'+a:''),...mul(rec(x),a)}}
-  const f=food(id),g=s=='g'?a:f.s['SML'.indexOf(s)]*a;
+  if(!sel)return null;const a=num($('#am').value),s=$('#sz').value;
+  if(sel.t=='r'){const x=db.recipes.find(y=>y.id==sel.id);return{n:x.name+(a!=1?' ×'+a:''),...mul(rec(x),a)}}
+  const f=food(sel.id),g=s=='g'?a:f.s['SML'.indexOf(s)]*a;
   return{n:`${f.n} (${r(g)} g)`,...fv(f,g)};
 }
-function addLog(){const c=calc();if(!c||!num($('#am').value))return;(db.log[day]=db.log[day]||[]).push(c);save();render()}
+function addLog(){const c=calc();if(!c||!num($('#am').value))return;(db.log[day]=db.log[day]||[]).push(c);recent(sel.t,sel.id);sel=null;save();render()}
 function delLog(i){db.log[day].splice(i,1);save();render()}
-function setGoal(){const g=num(prompt('Tagesziel in kcal',db.goal));if(g>0){db.goal=g;save();render()}}
+function setGoal(){open(`<h1>Einstellungen</h1><label>Richtwerte für</label><select id="sx"><option value="w"${db.sex!='m'?' selected':''}>Frau</option><option value="m"${db.sex=='m'?' selected':''}>Mann</option></select>${fld('gk','Kalorienziel pro Tag',db.goal)}<button class="btn" onclick="saveGoal()">Speichern</button>`)}
+function saveGoal(){db.sex=$('#sx').value;const g=num($('#gk').value);if(g>0)db.goal=g;save();closeSh();render()}
 
 /* ---------- Lebensmittel ---------- */
 function vFoods(){
@@ -126,19 +161,20 @@ function vFoods(){
   ${sorted(db.foods).map(f=>`<div class="item" onclick="foodForm('${f.id}')"><div>${esc(f.n)}<div class="sub">pro 100 g · ${mac(f)}</div></div><b>${r(f.k)} kcal</b></div>`).join('')||'<span class="sub">Noch keine Lebensmittel.</span>'}</div>`;
 }
 function foodForm(id){
-  const f=id?food(id):{n:'',k:'',p:'',c:'',f:'',s:[100,150,200]};
+  const f=id?food(id):{n:'',k:'',p:'',c:'',f:'',s:[100,150,200],m:[]};
   open(`<h1>${id?'Lebensmittel bearbeiten':'Neues Lebensmittel'}</h1>
   ${fld('fn','Name',f.n,'text')}
   <label>Werte pro 100 g, wie in der Nährwerttabelle</label>
   <div class="g2">${fld('fk','Kalorien (kcal)',f.k)}${fld('fp','Eiweiß (g)',f.p)}${fld('fc','Kohlenhydrate (g)',f.c)}${fld('ff','Fett (g)',f.f)}</div>
   <label>Typische Portion in Gramm</label>
   <div class="g3">${fld('s0','S',f.s[0])}${fld('s1','M',f.s[1])}${fld('s2','L',f.s[2])}</div>
-  <button class="btn" onclick="saveFood('${id||''}')">Speichern</button>
+  <details><summary>Vitamine und Mineralstoffe pro 100 g (optional)</summary><div class="g2" style="margin-top:8px">${NU.map((n,i)=>fld('m'+i,`${n[0]} (${n[1]})`,f.m&&f.m[i]||'')).join('')}</div></details>
+  <button class="btn" style="margin-top:12px" onclick="saveFood('${id||''}')">Speichern</button>
   ${id?`<button class="btn ghost" style="margin-top:8px" onclick="delFood('${id}')">Löschen</button>`:''}`);
 }
 function saveFood(id){
   const n=$('#fn').value.trim();if(!n)return;
-  const o={n,k:num($('#fk').value),p:num($('#fp').value),c:num($('#fc').value),f:num($('#ff').value),s:[num($('#s0').value)||100,num($('#s1').value)||150,num($('#s2').value)||200]};
+  const o={n,k:num($('#fk').value),p:num($('#fp').value),c:num($('#fc').value),f:num($('#ff').value),s:[num($('#s0').value)||100,num($('#s1').value)||150,num($('#s2').value)||200],m:NU.map((_,i)=>num($('#m'+i).value))};
   if(id)Object.assign(food(id),o);else db.foods.push({id:uid(),...o});
   save();closeSh();render();
 }
@@ -152,7 +188,7 @@ function vRec(){
   <details><summary>Zutaten und Zubereitung</summary><p>${x.ing.map(i=>{const f=food(i.fid);return f?`${r(i.g)} g ${esc(f.n)}`:''}).filter(Boolean).join('<br>')}</p><p>${esc(x.notes).replace(/\n/g,'<br>')}</p></details>
   <div class="row" style="margin-top:10px"><button class="btn" onclick="eatRec('${x.id}')">Heute essen</button><button class="btn ghost" onclick="recForm('${x.id}')">Bearbeiten</button></div></div>`}).join('')||'<div class="card sub">Noch keine Rezepte. Lege zuerst die Zutaten unter Lebensmittel an.</div>'}</div>`;
 }
-function eatRec(id){const x=db.recipes.find(y=>y.id==id);(db.log[day]=db.log[day]||[]).push({n:x.name,...rec(x)});save();tab='heute';render()}
+function eatRec(id){const x=db.recipes.find(y=>y.id==id);(db.log[day]=db.log[day]||[]).push({n:x.name,...rec(x)});recent('r',id);save();tab='heute';render()}
 function recForm(id){
   const x=id?db.recipes.find(y=>y.id==id):{name:'',serv:1,notes:'',ing:[]};
   ed=JSON.parse(JSON.stringify(x));ed.id=id||'';drawRec();
